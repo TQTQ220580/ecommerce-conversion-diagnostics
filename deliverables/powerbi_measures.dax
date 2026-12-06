@@ -1,0 +1,58 @@
+// Power BI Desktop. Import CSV tables before creating these objects.
+// Make each table below with Modeling > New table, one block at a time.
+
+Calendar =
+ADDCOLUMNS (
+    CALENDAR ( DATE ( 2019, 10, 1 ), DATE ( 2019, 11, 30 ) ),
+    "Month", DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 )
+)
+
+MonthDim =
+DISTINCT ( SELECTCOLUMNS ( 'Calendar', "Month", 'Calendar'[Month] ) )
+
+Funnel_Long =
+UNION (
+    SELECTCOLUMNS ( monthly_funnel, "Month", monthly_funnel[month],
+        "Stage", "1 View", "Sessions", monthly_funnel[viewed] ),
+    SELECTCOLUMNS ( monthly_funnel, "Month", monthly_funnel[month],
+        "Stage", "2 Cart after view", "Sessions", monthly_funnel[carted] ),
+    SELECTCOLUMNS ( monthly_funnel, "Month", monthly_funnel[month],
+        "Stage", "3 Purchase after cart", "Sessions", monthly_funnel[purchased] )
+)
+
+// Make each measure with Modeling > New measure, one definition at a time.
+
+Average Daily Active = AVERAGE ( kpi_daily[dau] )
+
+Recorded Amount = SUM ( kpi_daily[recorded_amount] )
+
+Monthly Buyer Rate =
+IF ( HASONEVALUE ( MonthDim[Month] ),
+    DIVIDE ( SUM ( kpi_monthly[buyers] ), SUM ( kpi_monthly[active_users] ) ) )
+
+Monthly Amount Per Buyer =
+IF ( HASONEVALUE ( MonthDim[Month] ),
+    DIVIDE ( SUM ( kpi_monthly[recorded_amount] ), SUM ( kpi_monthly[buyers] ) ) )
+
+Ordered View to Cart =
+DIVIDE ( SUM ( monthly_funnel[carted] ), SUM ( monthly_funnel[viewed] ) )
+
+Ordered Cart to Purchase =
+DIVIDE ( SUM ( monthly_funnel[purchased] ), SUM ( monthly_funnel[carted] ) )
+
+Ordered View to Purchase =
+DIVIDE ( SUM ( monthly_funnel[purchased] ), SUM ( monthly_funnel[viewed] ) )
+
+Cohort Retention =
+VAR Eligible = FILTER ( retention, retention[observable] = TRUE () )
+RETURN
+    IF ( HASONEVALUE ( retention[day_n] ),
+        DIVIDE (
+            SUMX ( Eligible, retention[retained_users] ),
+            SUMX ( Eligible, retention[cohort_users] )
+        )
+    )
+
+Product Recorded Amount = SUM ( product_kpi[recorded_amount] )
+
+Anomaly Window Purchase Events = SUM ( hourly_events[purchase_events] )
