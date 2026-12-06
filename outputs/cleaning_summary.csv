@@ -1,0 +1,2 @@
+raw_rows,clean_rows,removed_rows,missing_sessions,missing_category,missing_brand,invalid_price_rows,invalid_purchase_prices,purchase_price_p99
+109950743,109950743,0,12,35413780,15331243,0,0,1612.9900758935028

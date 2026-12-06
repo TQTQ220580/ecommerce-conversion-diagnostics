@@ -1,0 +1,3 @@
+month,event_rows,first_event_utc,last_event_utc,view_events,cart_events,purchase_events,other_events,missing_user_id,missing_session_id,missing_event_time,outside_source_month
+2019-10-01,42448764,2019-10-01 00:00:00,2019-10-31 23:59:59,40779399,926516,742849,0,0,2,0,0
+2019-11-01,67501979,2019-11-01 00:00:00,2019-11-30 23:59:59,63556110,3028930,916939,0,0,10,0,0

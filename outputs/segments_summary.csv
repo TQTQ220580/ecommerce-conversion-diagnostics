@@ -1,0 +1,11 @@
+segment,cluster,users,median_recency_days,median_purchase_days,median_amount
+dormant_30d,0,105201,44.0,1.0,535.63
+dormant_30d,1,141936,45.0,1.0,115.81
+dormant_30d,2,8695,38.0,4.0,2309.81
+potential,0,116482,16.0,1.0,403.87
+potential,1,136669,14.0,1.0,97.81
+potential,2,22734,17.0,4.0,838.3499999999999
+potential,3,74378,3.0,1.0,177.61
+recent_high_value,0,37158,13.0,1.0,1081.01
+recent_high_value,2,40290,6.0,4.0,2207.9700000000003
+recent_high_value,3,13927,2.0,2.0,1006.41
