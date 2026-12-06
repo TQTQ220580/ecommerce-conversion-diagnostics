@@ -1,0 +1,10 @@
+data/
+database/
+.venv/
+__pycache__/
+.env
+.env.*
+*.duckdb
+*.parquet
+*_assignments.csv
+*_propensity.csv
