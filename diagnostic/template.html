@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="基于历史交易数据回放、重算加购转化率并记录核查证据。">
+<title>电商转化异常诊断台</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<div id="app-scroll">
+<a class="skip" href="#main">跳到主要内容</a>
+<aside class="sidebar">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><div><strong>转化诊断台</strong><small>交易运营工作台</small></div></div>
+  <nav aria-label="主导航">
+    <button class="nav" data-page="overview" aria-current="page"><span aria-hidden="true">▦</span> 经营总览</button>
+    <button class="nav" data-page="diagnostic"><span aria-hidden="true">≋</span> 异常诊断</button>
+    <button class="nav" data-page="cases"><span aria-hidden="true">▤</span> 核查单 <b id="case-count">0</b></button>
+  </nav>
+  <div class="sidebar-note"><small><i></i> 当前数据范围</small><strong id="sidebar-data-range"></strong><small>日期与小时统一使用 UTC</small></div>
+</aside>
+<div class="workspace">
+<header class="top"><span>交易运营 <span aria-hidden="true">/</span> <strong id="crumb">经营总览</strong></span><span class="tag tag-purple">本地工作台</span></header>
+<main id="main" tabindex="-1">
+<section id="overview" class="screen" aria-labelledby="overview-title">
+  <div class="page-head"><div><h1 id="overview-title">经营总览</h1><p>对比加购到购买转化，找出需要核查的时间段。</p></div><button class="button primary" type="button" id="open-import">导入数据</button></div>
+  <section class="card filter-card" aria-label="选择回放时间">
+    <div class="data-source"><p id="dataset-label" aria-live="polite"></p><button class="button secondary" type="button" id="restore-example" hidden>恢复示例</button></div>
+    <div class="filters-title"><h2>历史回放</h2><div id="example-presets" class="presets" aria-label="预设回放区间"><button type="button" data-preset="month">11 月全月</button><button type="button" data-preset="anomaly">异常时段</button><button type="button" data-preset="normal">正常样本</button></div><button class="button secondary" type="button" id="full-range" hidden>全部日期</button></div>
+    <form id="filters" class="filters">
+      <label>开始日期<input required type="date" name="start" min="2019-10-01" max="2019-11-30"></label>
+      <label>结束日期<input required type="date" name="end" min="2019-10-01" max="2019-11-30"></label>
+      <button class="button primary" type="submit">应用日期</button>
+      <span id="compare-period" class="period"></span>
+    </form>
+    <p class="error" id="filter-error" role="alert" hidden></p>
+    <p id="coverage-note" class="period" hidden></p>
+  </section>
+  <section class="banner" aria-label="回放结果"><div><span id="headline-tag" class="tag"></span><h2 id="headline"></h2><p id="headline-copy"></p></div><button class="button light" type="button" data-page="diagnostic">查看异常诊断</button></section>
+  <div class="metrics" id="overview-metrics" aria-label="交易转化指标"></div>
+  <div class="grid main-grid">
+    <section class="card chart-card"><div class="card-head"><div><h2>日转化走势</h2><p>每日购买会话 ÷ 有效加购会话</p></div><span class="tag tag-purple">日级</span></div><div id="daily-chart"></div></section>
+    <section class="card"><div class="card-head"><div><h2>可核查的零购买记录</h2><p>加购事件大于 0 且购买事件等于 0 的连续小时</p></div></div><div id="overview-runs"></div></section>
+  </div>
+</section>
+<section id="diagnostic" class="screen" aria-labelledby="diagnostic-title" hidden>
+  <div class="page-head"><div><h1 id="diagnostic-title">异常诊断</h1><p id="diagnostic-period"></p></div><button class="button secondary" data-page="overview">修改回放日期</button></div>
+  <div id="diagnostic-metrics" class="metrics" aria-label="诊断指标"></div>
+  <div class="grid main-grid">
+    <section class="card chart-card"><div class="card-head"><div><h2>小时级事件明细</h2><p>加购和购买事件分别计数，灰色空白表示缺少小时记录。</p></div><label class="inline-select">查看日期<select id="hour-date"></select></label></div>
+      <div id="hour-chart"></div>
+      <div id="hour-control" class="hour-control" hidden><label for="hour-slider">查看小时</label><input type="range" id="hour-slider" min="0" max="23" value="0"><output id="hour-readout" for="hour-slider"></output></div>
+    </section>
+    <section class="card"><div class="card-head"><div><h2>异常证据</h2><p>观察窗口按事件时间，右侧终点为下一小时起点。</p></div></div><div id="diagnostic-runs"></div><div class="callout" id="evidence-note"></div></section>
+  </div>
+  <section class="card recalc">
+    <div class="card-head"><div><h2>敏感性重算</h2><p>按加购日排除整日队列，同时从分子、分母中去除对应会话。</p></div><span class="tag tag-amber">影响测算</span></div>
+    <div class="exclude-window"><p id="exclude-window"></p><button class="button secondary" type="button" data-page="overview">修改分析区间</button></div>
+    <form id="exclude-form" class="filters exclude-form">
+      <label>排除起始日<input name="excludeStart" type="date" aria-describedby="exclude-window" required></label>
+      <label>排除结束日<input name="excludeEnd" type="date" aria-describedby="exclude-window" required></label>
+      <button class="button primary" type="submit">重新计算</button>
+      <button class="button secondary" type="button" id="clear-exclusion">清除排除</button>
+      <button class="button secondary" type="button" id="historical-exclusion">历史口径 11/14–17</button>
+    </form>
+    <p id="exclude-error" class="error" role="alert" hidden></p>
+    <div id="comparison-table" class="table-wrap"></div>
+    <div class="section-actions"><p id="recalc-hint"></p><button id="create-case" class="button primary" type="button">创建核查单</button></div>
+  </section>
+</section>
+<section id="cases" class="screen" aria-labelledby="cases-title" hidden>
+  <div class="page-head"><div><h1 id="cases-title">核查单</h1><p>回看异常时保存的口径、数据证据和后续处理记录。</p></div><button class="button secondary" type="button" data-page="diagnostic">返回诊断</button></div>
+  <section class="card"><div class="card-head"><div><h2>核查记录</h2><p>保存在当前设备的浏览器中。</p></div></div><div id="case-list" class="table-wrap"></div></section>
+</section>
+</main>
+</div>
+</div>
+<dialog id="import-dialog" aria-labelledby="import-heading">
+  <form id="import-form">
+    <div class="dialog-head"><div><h2 id="import-heading">导入分析数据</h2><p>选择 UTF-8 CSV。文件在当前浏览器中处理，刷新后恢复示例。</p></div><button id="import-close" class="icon-button" type="button" aria-label="关闭导入">×</button></div>
+    <div class="dialog-content">
+      <label>日级漏斗 CSV<input name="dailyFile" type="file" accept=".csv,text/csv" required><small>cart_day, carted, purchased</small></label>
+      <label>小时事件 CSV（可选）<input name="hourFile" type="file" accept=".csv,text/csv"><small>hour_utc, cart_events, purchase_events</small></label>
+      <div class="template-actions"><button class="button secondary" id="daily-template" type="button">下载日级样例</button><button class="button secondary" id="hour-template" type="button">下载小时样例</button></div>
+      <div id="import-preview" class="callout" role="status" hidden></div>
+      <p id="import-error" class="error" role="alert" hidden></p>
+    </div>
+    <div class="dialog-actions"><button id="preview-data" class="button secondary" type="submit">校验并预览</button><button id="apply-data" class="button primary" type="button" disabled>开始分析</button></div>
+  </form>
+</dialog>
+<dialog id="ticket" aria-labelledby="ticket-heading">
+<form id="ticket-form">
+  <div class="dialog-head"><div><h2 id="ticket-heading">创建核查单</h2><p id="ticket-meta">保留本次诊断的证据。</p></div><button class="icon-button" id="ticket-close" type="button" aria-label="关闭">×</button></div>
+  <div class="dialog-content">
+    <label>核查标题<input name="title" required maxlength="120"></label>
+    <label>处理状态<select name="status"><option>待核查</option><option>核查中</option><option>已关闭</option></select></label>
+    <label>待核查事项与处理备注<textarea rows="4" name="notes" maxlength="2000"></textarea></label>
+    <div class="ticket-evidence"><h3>证据快照</h3><div id="ticket-snapshot"></div></div>
+    <p id="ticket-error" class="error" role="alert" hidden></p>
+  </div>
+  <div class="dialog-actions"><button class="button secondary" id="ticket-cancel" type="button">取消</button><button class="button primary" type="submit">保存核查单</button></div>
+</form>
+</dialog>
+<div id="announcement" class="toast" role="status" hidden></div>
+<script id="embedded-data" type="application/json">/* DATA */</script>
+<script>/* CORE */</script>
+<script>/* APP */</script>
+<div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
+
